@@ -4,6 +4,7 @@ type GetQuestionsParams = {
   page?: number;
   limit?: number;
   targetLanguageId?: string;
+  lessonId?: string;
 };
 
 const questionsApi = baseApi.injectEndpoints({

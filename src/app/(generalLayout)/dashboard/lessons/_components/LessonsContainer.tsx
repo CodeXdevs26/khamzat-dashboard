@@ -66,7 +66,10 @@ const LessonsContainer = () => {
   );
 
   const { data: levelsData } = useGetLevelsQuery(targetLanguageId || skipToken);
-  const levels = useMemo<LevelApiItem[]>(() => levelsData?.data || [], [levelsData]);
+  const levels = useMemo<LevelApiItem[]>(
+    () => levelsData?.data || [],
+    [levelsData],
+  );
 
   useEffect(() => {
     if (!levels.some((level) => level.id === selectedLevel)) {
@@ -74,9 +77,10 @@ const LessonsContainer = () => {
       setSelectedChapter("");
     }
   }, [levels, selectedLevel]);
-  const { data: chaptersData, isFetching: isChaptersFetching } =
+  // currentData so a level/chapter switch never shows the previous one's list.
+  const { currentData: chaptersData, isFetching: isChaptersFetching } =
     useGetChaptersQuery(
-      targetLanguageId
+      targetLanguageId && selectedLevel
         ? { levelId: selectedLevel, targetLanguageId }
         : skipToken,
     );
@@ -93,7 +97,7 @@ const LessonsContainer = () => {
   );
 
   useEffect(() => {
-    if (!selectedLevel) return;
+    if (!selectedLevel || !chaptersData) return;
 
     if (!chapters.length) {
       setSelectedChapter("");
@@ -107,9 +111,15 @@ const LessonsContainer = () => {
     if (!hasSelectedChapter) {
       setSelectedChapter(chapters[0].id);
     }
-  }, [chapters, selectedChapter, selectedLevel]);
+  }, [chaptersData, chapters, selectedChapter, selectedLevel]);
 
-  const { data, isLoading, isError, error, refetch } = useGetLessonsQuery(
+  const {
+    currentData: data,
+    isFetching: isLessonsFetching,
+    isError,
+    error,
+    refetch,
+  } = useGetLessonsQuery(
     selectedChapter
       ? { chapterId: selectedChapter, targetLanguageId }
       : skipToken,
@@ -169,12 +179,12 @@ const LessonsContainer = () => {
         editingLesson?.chapter?.levelId ??
         allChapters.find((chapter) => chapter.id === editingLesson?.chapterId)
           ?.levelId ??
-        selectedLevel,
+        "",
       lessonType: editingLesson?.lessonType ?? "",
       chapterId: editingLesson?.chapterId ?? "",
       index: editingLesson?.index ?? 1,
     }),
-    [allChapters, editingLesson, selectedLevel],
+    [allChapters, editingLesson],
   );
 
   const handleCreateLesson = async (values: LessonFormValues) => {
@@ -261,11 +271,13 @@ const LessonsContainer = () => {
               </SelectTrigger>
               <SelectContent className="border-border bg-card text-white">
                 {chapterOptions.length ? (
-                  chapterOptions.map((chapter: { label: string; value: string }) => (
-                    <SelectItem key={chapter.value} value={chapter.value}>
-                      {chapter.label}
-                    </SelectItem>
-                  ))
+                  chapterOptions.map(
+                    (chapter: { label: string; value: string }) => (
+                      <SelectItem key={chapter.value} value={chapter.value}>
+                        {chapter.label}
+                      </SelectItem>
+                    ),
+                  )
                 ) : (
                   <div className="px-3 py-2 text-sm text-card-foreground">
                     No chapters found
@@ -284,7 +296,8 @@ const LessonsContainer = () => {
           </div>
         </div>
 
-        {isLoading || isChaptersFetching ? (
+        {(isLessonsFetching && !data) ||
+        (isChaptersFetching && !chaptersData) ? (
           <ASpinner size={120} className="min-h-[320px]" />
         ) : isError ? (
           <AErrorMessage

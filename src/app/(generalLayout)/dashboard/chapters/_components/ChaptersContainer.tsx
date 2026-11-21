@@ -67,15 +67,18 @@ const ChaptersContainer = () => {
   const [editingChapter, setEditingChapter] = useState<ChapterApiItem | null>(
     null,
   );
+  // currentData: don't show the previous level's chapters while a new level
+  // loads.
   const {
-    data,
-    isLoading,
+    currentData: data,
+    isFetching,
     isError,
     error,
     refetch,
   } = useGetChaptersQuery(
     targetLanguageId ? { levelId: selectedLevel, targetLanguageId } : skipToken,
   );
+  const isLoading = isFetching && !data;
   const { data: levelsData } = useGetLevelsQuery(targetLanguageId || skipToken);
   const [createChapter, { isLoading: isCreating }] = useCreateChapterMutation();
   const [updateChapter, { isLoading: isUpdating }] = useUpdateChapterMutation();
@@ -175,7 +178,11 @@ const ChaptersContainer = () => {
         {isLoading ? (
           <ASpinner size={120} className="min-h-[320px]" />
         ) : isError ? (
-          <AErrorMessage error={error} onRetry={refetch} className="min-h-[320px]" />
+          <AErrorMessage
+            error={error}
+            onRetry={refetch}
+            className="min-h-[320px]"
+          />
         ) : filteredChapters.length ? (
           <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {filteredChapters.map((chapter) => (
