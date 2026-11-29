@@ -2,7 +2,7 @@
 
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import AFieldError from "@/components/form/AFieldError";
 import { ChevronDown } from "lucide-react";
 import TranslationFields from "@/components/TranslationFields";
 import { AIconUpload } from "@/components/form/AIconUpload";
@@ -87,6 +87,21 @@ const emptyValues: QuestionFormValues = {
   lineTranslation: "",
 };
 
+// Whole-word match (Unicode-aware, mirrors the backend) used to warn when a
+// dialogue's missing word is not actually present in the full sentence.
+const normalizeForMatch = (value: string) =>
+  ` ${value
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()} `;
+
+const phraseInText = (text: string, phrase: string) => {
+  const needle = normalizeForMatch(phrase).trim();
+  if (!needle) return false;
+  return normalizeForMatch(text).includes(` ${needle} `);
+};
+
 const QuestionFormModal = ({
   open,
   onOpenChange,
@@ -100,6 +115,7 @@ const QuestionFormModal = ({
 }: QuestionFormModalProps) => {
   const [values, setValues] = useState<QuestionFormValues>(emptyValues);
   const [selectedAudioUrl, setSelectedAudioUrl] = useState<string>();
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [showTranslations, setShowTranslations] = useState(false);
   // currentData (not data): data keeps the previous level's result while the
   // new one loads, which made the effects below reset the chosen chapter.
@@ -139,6 +155,7 @@ const QuestionFormModal = ({
   useEffect(() => {
     if (open && !wasOpen.current) {
       setValues(defaultValues ?? emptyValues);
+      setErrors({});
     }
     wasOpen.current = open;
   }, [defaultValues, open]);
@@ -242,6 +259,7 @@ const QuestionFormModal = ({
     value: QuestionFormValues[keyof QuestionFormValues],
   ) => {
     setValues((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
   const handleChapterChange = (value: string) => {
@@ -250,6 +268,7 @@ const QuestionFormModal = ({
       chapterId: value,
       lessonId: "",
     }));
+    setErrors((prev) => ({ ...prev, chapterId: "" }));
   };
 
   const handleLevelChange = (value: string) => {
@@ -259,54 +278,43 @@ const QuestionFormModal = ({
       chapterId: "",
       lessonId: "",
     }));
+    setErrors((prev) => ({ ...prev, levelId: "" }));
   };
 
   const handleSubmit = async () => {
-    if (!values.levelId) {
-      toast.error("Level is required");
-      return;
-    }
-
-    if (!values.chapterId) {
-      toast.error("Chapter is required");
-      return;
-    }
-
-    if (!values.lessonId) {
-      toast.error("Lesson is required");
-      return;
-    }
-
-    if (!values.index || values.index < 1) {
-      toast.error("Valid index is required");
-      return;
-    }
+    const nextErrors: Record<string, string> = {};
+    if (!values.levelId) nextErrors.levelId = "Level is required";
+    if (!values.chapterId) nextErrors.chapterId = "Chapter is required";
+    if (!values.lessonId) nextErrors.lessonId = "Lesson is required";
+    if (!values.index || values.index < 1)
+      nextErrors.index = "Valid index is required";
 
     if (selectedLessonType === "SENTENCE") {
-      if (!values.sentenceInEnglish?.trim()) {
-        toast.error("English sentence is required");
-        return;
-      }
-      if (!values.sentenceInLearningLanguage?.trim()) {
-        toast.error("Learning language sentence is required");
-        return;
-      }
-      if (!values.hint?.trim()) {
-        toast.error("Hint is required");
-        return;
-      }
+      if (!values.sentenceInEnglish?.trim())
+        nextErrors.sentenceInEnglish = "English sentence is required";
+      if (!values.sentenceInLearningLanguage?.trim())
+        nextErrors.sentenceInLearningLanguage =
+          "Learning language sentence is required";
+      if (!values.hint?.trim()) nextErrors.hint = "Hint is required";
     }
 
     if (selectedLessonType === "DIALOGUE") {
-      if (!values.fullSentence?.trim()) {
-        toast.error("Full sentence is required");
-        return;
-      }
-      if (!values.missingWord?.trim()) {
-        toast.error("Missing word is required");
-        return;
-      }
+      if (!values.fullSentence?.trim())
+        nextErrors.fullSentence = "Full sentence is required";
+      if (!values.missingWord?.trim())
+        nextErrors.missingWord = "Missing word is required";
+      // mirror the backend rule so the author sees it before saving
+      if (
+        values.fullSentence?.trim() &&
+        values.missingWord?.trim() &&
+        !phraseInText(values.fullSentence, values.missingWord)
+      )
+        nextErrors.missingWord =
+          "The missing word must appear in the full sentence";
     }
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
 
     await onSubmit({
       ...values,
@@ -346,7 +354,9 @@ const QuestionFormModal = ({
         <div className="mt-6 space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3">
-              <label className="text-sm font-medium text-white">Index</label>
+              <label className="text-sm font-medium text-white">
+                Index <span className="text-destructive">*</span>
+              </label>
               <Input
                 type="number"
                 min="1"
@@ -356,6 +366,7 @@ const QuestionFormModal = ({
                 }
                 className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
               />
+              <AFieldError message={errors.index} />
             </div>
 
             <div className="space-y-3">
@@ -370,7 +381,9 @@ const QuestionFormModal = ({
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3">
-              <label className="text-sm font-medium text-white">Level</label>
+              <label className="text-sm font-medium text-white">
+                Level <span className="text-destructive">*</span>
+              </label>
               <Select value={values.levelId} onValueChange={handleLevelChange}>
                 <SelectTrigger className="h-12! w-full rounded-2xl border-border bg-transparent px-5 text-white">
                   <SelectValue placeholder="Select level" />
@@ -383,10 +396,13 @@ const QuestionFormModal = ({
                   ))}
                 </SelectContent>
               </Select>
+              <AFieldError message={errors.levelId} />
             </div>
 
             <div className="space-y-3">
-              <label className="text-sm font-medium text-white">Chapter</label>
+              <label className="text-sm font-medium text-white">
+                Chapter <span className="text-destructive">*</span>
+              </label>
               <Select
                 value={values.chapterId}
                 onValueChange={handleChapterChange}
@@ -408,11 +424,14 @@ const QuestionFormModal = ({
                   )}
                 </SelectContent>
               </Select>
+              <AFieldError message={errors.chapterId} />
             </div>
           </div>
 
           <div className="space-y-3">
-            <label className="text-sm font-medium text-white">Lesson</label>
+            <label className="text-sm font-medium text-white">
+              Lesson <span className="text-destructive">*</span>
+            </label>
             <Select
               value={values.lessonId}
               onValueChange={(value) => handleFieldChange("lessonId", value)}
@@ -434,13 +453,14 @@ const QuestionFormModal = ({
                 )}
               </SelectContent>
             </Select>
+            <AFieldError message={errors.lessonId} />
           </div>
 
           {selectedLessonType === "SENTENCE" ? (
             <>
               <div className="space-y-3">
                 <label className="text-sm font-medium text-white">
-                  Sentence in English
+                  Sentence in English <span className="text-destructive">*</span>
                 </label>
                 <Input
                   value={values.sentenceInEnglish || ""}
@@ -449,10 +469,12 @@ const QuestionFormModal = ({
                   }
                   className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
                 />
+                <AFieldError message={errors.sentenceInEnglish} />
               </div>
               <div className="space-y-3">
                 <label className="text-sm font-medium text-white">
-                  Sentence in Learning Language
+                  Sentence in Learning Language{" "}
+                  <span className="text-destructive">*</span>
                 </label>
                 <Input
                   value={values.sentenceInLearningLanguage || ""}
@@ -464,9 +486,12 @@ const QuestionFormModal = ({
                   }
                   className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
                 />
+                <AFieldError message={errors.sentenceInLearningLanguage} />
               </div>
               <div className="space-y-3">
-                <label className="text-sm font-medium text-white">Hint</label>
+                <label className="text-sm font-medium text-white">
+                  Hint <span className="text-destructive">*</span>
+                </label>
                 <Input
                   value={values.hint || ""}
                   onChange={(event) =>
@@ -474,13 +499,14 @@ const QuestionFormModal = ({
                   }
                   className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
                 />
+                <AFieldError message={errors.hint} />
               </div>
             </>
           ) : selectedLessonType === "DIALOGUE" ? (
             <>
               <div className="space-y-3">
                 <label className="text-sm font-medium text-white">
-                  Full Sentence
+                  Full Sentence <span className="text-destructive">*</span>
                 </label>
                 <Input
                   value={values.fullSentence || ""}
@@ -489,10 +515,11 @@ const QuestionFormModal = ({
                   }
                   className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
                 />
+                <AFieldError message={errors.fullSentence} />
               </div>
               <div className="space-y-3">
                 <label className="text-sm font-medium text-white">
-                  Missing Word
+                  Missing Word <span className="text-destructive">*</span>
                 </label>
                 <Input
                   value={values.missingWord || ""}
@@ -501,6 +528,7 @@ const QuestionFormModal = ({
                   }
                   className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
                 />
+                <AFieldError message={errors.missingWord} />
               </div>
               <div className="space-y-3">
                 <label className="text-sm font-medium text-white">

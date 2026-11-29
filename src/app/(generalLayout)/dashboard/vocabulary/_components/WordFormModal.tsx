@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { toast } from "sonner";
+import AFieldError from "@/components/form/AFieldError";
 import TranslationFields from "@/components/TranslationFields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -81,6 +81,7 @@ const WordFormModal = ({
   const [audio, setAudio] = useState<File | undefined>();
   const [audioPreview, setAudioPreview] = useState<string>();
   const [showTranslations, setShowTranslations] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Reset only when the modal opens (the parent re-renders constantly).
   const wasOpen = useRef(false);
@@ -92,6 +93,7 @@ const WordFormModal = ({
       setLessonId(word?.lessonIds[0] ?? NO_LESSON);
       setAudio(undefined);
       setShowTranslations(false);
+      setErrors({});
     }
     wasOpen.current = open;
   }, [open, word]);
@@ -134,15 +136,20 @@ const WordFormModal = ({
     }
   }, [lessonOptions, lessonId, lessonsData]);
 
-  const toggleLevel = (id: string, checked: boolean) =>
+  const toggleLevel = (id: string, checked: boolean) => {
+    setErrors((prev) => ({ ...prev, levelIds: "" }));
     setLevelIds((prev) =>
       checked ? [...prev, id] : prev.filter((levelId) => levelId !== id),
     );
+  };
 
   const handleSubmit = async () => {
-    if (!text.trim()) return toast.error("Word is required");
-    if (!translation.trim()) return toast.error("Translation is required");
-    if (!levelIds.length) return toast.error("Select at least one tower");
+    const nextErrors: Record<string, string> = {};
+    if (!text.trim()) nextErrors.text = "Word is required";
+    if (!translation.trim()) nextErrors.translation = "Translation is required";
+    if (!levelIds.length) nextErrors.levelIds = "Select at least one tower";
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
     await onSubmit({
       text: text.trim(),
       translation: translation.trim(),
@@ -171,22 +178,32 @@ const WordFormModal = ({
 
         <div className="mt-6 space-y-6">
           <div className="space-y-3">
-            <label className="text-sm font-medium text-white">Word</label>
+            <label className="text-sm font-medium text-white">
+              Word <span className="text-destructive">*</span>
+            </label>
             <Input
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => {
+                setText(event.target.value);
+                setErrors((prev) => ({ ...prev, text: "" }));
+              }}
               className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
             />
+            <AFieldError message={errors.text} />
           </div>
           <div className="space-y-3">
             <label className="text-sm font-medium text-white">
-              English translation
+              English translation <span className="text-destructive">*</span>
             </label>
             <Input
               value={translation}
-              onChange={(event) => setTranslation(event.target.value)}
+              onChange={(event) => {
+                setTranslation(event.target.value);
+                setErrors((prev) => ({ ...prev, translation: "" }));
+              }}
               className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
             />
+            <AFieldError message={errors.translation} />
           </div>
 
           <div className="space-y-3">
@@ -235,6 +252,7 @@ const WordFormModal = ({
                 This target language has no towers yet.
               </p>
             )}
+            <AFieldError message={errors.levelIds} />
           </div>
 
           <div className="space-y-3">

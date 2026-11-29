@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
+import AFieldError from "@/components/form/AFieldError";
 import { ChevronDown } from "lucide-react";
 import TranslationFields from "@/components/TranslationFields";
 
@@ -60,6 +60,7 @@ const ChapterFormModal = ({
 }: ChapterFormModalProps) => {
   const [values, setValues] = useState<ChapterFormValues>(emptyValues);
   const [showTranslations, setShowTranslations] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Reset only when the modal opens. The parent passes a new defaultValues
   // object on every render, so reacting to it would wipe what the user typed.
@@ -68,6 +69,7 @@ const ChapterFormModal = ({
     if (open && !wasOpen.current) {
       setValues(defaultValues ?? emptyValues);
       setShowTranslations(false);
+      setErrors({});
     }
     wasOpen.current = open;
   }, [defaultValues, open]);
@@ -77,23 +79,17 @@ const ChapterFormModal = ({
     value: ChapterFormValues[keyof ChapterFormValues],
   ) => {
     setValues((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
   const handleSubmit = async () => {
-    if (!values.name.trim()) {
-      toast.error("Chapter name is required");
-      return;
-    }
-
-    if (!values.levelId) {
-      toast.error("Chapter level is required");
-      return;
-    }
-
-    if (!values.index || values.index < 1) {
-      toast.error("Valid chapter index is required");
-      return;
-    }
+    const nextErrors: Record<string, string> = {};
+    if (!values.name.trim()) nextErrors.name = "Chapter name is required";
+    if (!values.levelId) nextErrors.levelId = "Chapter level is required";
+    if (!values.index || values.index < 1)
+      nextErrors.index = "Valid chapter index is required";
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
 
     await onSubmit({
       ...values,
@@ -119,19 +115,22 @@ const ChapterFormModal = ({
 
         <div className="mt-6 space-y-6">
           <div className="space-y-3">
-            <label className="text-sm font-medium text-white">Chapter name</label>
+            <label className="text-sm font-medium text-white">
+              Chapter name <span className="text-destructive">*</span>
+            </label>
             <Input
               value={values.name}
               onChange={(event) => handleFieldChange("name", event.target.value)}
               placeholder="Chapter name"
               className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
             />
+            <AFieldError message={errors.name} />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3">
               <label className="text-sm font-medium text-white">
-                Chapter level
+                Chapter level <span className="text-destructive">*</span>
               </label>
               <Select
                 value={values.levelId}
@@ -148,11 +147,12 @@ const ChapterFormModal = ({
                   ))}
                 </SelectContent>
               </Select>
+              <AFieldError message={errors.levelId} />
             </div>
 
             <div className="space-y-3">
               <label className="text-sm font-medium text-white">
-                Chapter Index
+                Chapter Index <span className="text-destructive">*</span>
               </label>
               <Input
                 type="number"
@@ -164,6 +164,7 @@ const ChapterFormModal = ({
                 min="1"
                 className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
               />
+              <AFieldError message={errors.index} />
             </div>
           </div>
 
