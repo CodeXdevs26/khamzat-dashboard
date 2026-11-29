@@ -119,7 +119,8 @@ const LevelFormModal = ({
 
             <div className="space-y-2">
               <label className="text-foreground text-sm font-medium">
-                Tower image
+                Tower image{" "}
+                {!imageUrl && <span className="text-destructive">*</span>}
               </label>
               <Input
                 type="file"

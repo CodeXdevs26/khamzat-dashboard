@@ -41,6 +41,15 @@ type RowProps = {
   readOnly: boolean;
 };
 
+// Hide the internal UUID: "QUESTION:<uuid>:sentence" -> "question · sentence".
+// UI-string keys have no colons and are shown as-is.
+const friendlyKey = (key: string) => {
+  const parts = key.split(":");
+  if (parts.length >= 3)
+    return `${parts[0].toLowerCase()} · ${parts.slice(2).join(":")}`;
+  return key;
+};
+
 const TranslationRow = ({ item, courseId, readOnly }: RowProps) => {
   const [save] = useSaveCourseTranslationsMutation();
   const [value, setValue] = useState(item.translation);
@@ -96,7 +105,7 @@ const TranslationRow = ({ item, courseId, readOnly }: RowProps) => {
           ) : (
             <Copy className="mt-0.5 size-3 shrink-0" />
           )}
-          {item.key}
+          {friendlyKey(item.key)}
         </button>
       </td>
       <td className="max-w-[280px] px-4 py-3 text-white whitespace-pre-wrap">

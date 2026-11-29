@@ -138,7 +138,7 @@ const LevelsContainer = () => {
         </div>
       </div>
 
-      {isLoading ? (
+      {isLoading || !targetLanguageId ? (
         <ASpinner size={120} className="min-h-[320px]" />
       ) : isError ? (
         <AErrorMessage
