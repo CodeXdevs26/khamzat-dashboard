@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { useGetChaptersQuery } from "@/redux/api/chaptersApi";
-import { toast } from "sonner";
+import AFieldError from "@/components/form/AFieldError";
 
 export interface LessonFormValues {
   levelId?: string;
@@ -69,6 +69,7 @@ const LessonFormModal = ({
   lessonTypeOptions,
 }: LessonFormModalProps) => {
   const [values, setValues] = useState<LessonFormValues>(emptyValues);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   // currentData (not data): data keeps the previous level's chapters while
   // the new ones load, which made the effect below reset the chosen chapter.
   const { currentData: chaptersData } = useGetChaptersQuery(
@@ -91,6 +92,7 @@ const LessonFormModal = ({
   useEffect(() => {
     if (open && !wasOpen.current) {
       setValues(defaultValues ?? emptyValues);
+      setErrors({});
     }
     wasOpen.current = open;
   }, [defaultValues, open]);
@@ -143,28 +145,18 @@ const LessonFormModal = ({
       [key]: value,
       ...(key === "levelId" ? { chapterId: "" } : {}),
     }));
+    setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
   const handleSubmit = async () => {
-    if (!values.levelId) {
-      toast.error("Level is required");
-      return;
-    }
-
-    if (!values.chapterId) {
-      toast.error("Chapter name is required");
-      return;
-    }
-
-    if (!values.lessonType) {
-      toast.error("Lesson type is required");
-      return;
-    }
-
-    if (!values.index || values.index < 1) {
-      toast.error("Valid lesson index is required");
-      return;
-    }
+    const nextErrors: Record<string, string> = {};
+    if (!values.levelId) nextErrors.levelId = "Level is required";
+    if (!values.chapterId) nextErrors.chapterId = "Chapter name is required";
+    if (!values.lessonType) nextErrors.lessonType = "Lesson type is required";
+    if (!values.index || values.index < 1)
+      nextErrors.index = "Valid lesson index is required";
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
 
     await onSubmit(values);
   };
@@ -202,11 +194,12 @@ const LessonFormModal = ({
                 ))}
               </SelectContent>
             </Select>
+            <AFieldError message={errors.levelId} />
           </div>
 
           <div className="space-y-3">
             <label className="text-sm font-medium text-white">
-              Chapter name
+              Chapter name <span className="text-destructive">*</span>
             </label>
             <Select
               value={values.chapterId}
@@ -231,11 +224,12 @@ const LessonFormModal = ({
                 )}
               </SelectContent>
             </Select>
+            <AFieldError message={errors.chapterId} />
           </div>
 
           <div className="space-y-3">
             <label className="text-sm font-medium text-white">
-              Lesson Type
+              Lesson Type <span className="text-destructive">*</span>
             </label>
             <Select
               value={values.lessonType}
@@ -252,11 +246,12 @@ const LessonFormModal = ({
                 ))}
               </SelectContent>
             </Select>
+            <AFieldError message={errors.lessonType} />
           </div>
 
           <div className="space-y-3">
             <label className="text-sm font-medium text-white">
-              Lesson Index
+              Lesson Index <span className="text-destructive">*</span>
             </label>
             <Input
               type="number"
@@ -268,6 +263,7 @@ const LessonFormModal = ({
               min="1"
               className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
             />
+            <AFieldError message={errors.index} />
           </div>
 
           <Button

@@ -31,7 +31,7 @@ const TopStats = ({
           value={data.totalUsers || 0}
         />
         <StatCard
-          title="Total Levels"
+          title="Total Towers"
           icon={<Layers3 />}
           value={data.totalLevels || 0}
         />
