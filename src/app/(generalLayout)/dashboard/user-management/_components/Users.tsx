@@ -20,6 +20,7 @@ type UserListItem = {
   email: string;
   role: string;
   status?: string;
+  isTester?: boolean;
   createdAt: string;
   profile?: {
     name?: string;

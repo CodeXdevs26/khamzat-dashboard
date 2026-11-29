@@ -4,10 +4,14 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { skipToken } from "@reduxjs/toolkit/query";
 import AErrorMessage from "@/components/AErrorMessage";
 import { Input } from "@/components/ui/input";
 import ASpinner from "@/components/ui/ASpinner";
+import TargetLanguageSelect from "@/components/TargetLanguageSelect";
+import { useAppSelector } from "@/redux/hooks/hooks";
 import { useGetLevelsQuery } from "@/redux/api/levelsApi";
+import { selectTargetLanguageId } from "@/redux/slice/contentScopeSlice";
 
 type LevelApiItem = {
   id: string;
@@ -22,8 +26,9 @@ const PREVIEW_LIMIT = 5;
 
 const LevelsPreviewPanel = () => {
   const [searchTerm, setSearchTerm] = useState("");
+  const targetLanguageId = useAppSelector(selectTargetLanguageId);
   const { data, isLoading, isError, error, refetch } = useGetLevelsQuery(
-    undefined,
+    targetLanguageId || skipToken,
   );
   const levels = useMemo<LevelApiItem[]>(() => data?.data || [], [data]);
 
@@ -39,13 +44,16 @@ const LevelsPreviewPanel = () => {
 
   return (
     <div>
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold text-primary-foreground">
-          Level Data
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Quick overview of the latest levels
-        </p>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-primary-foreground">
+            Tower Data
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Quick overview of the latest towers
+          </p>
+        </div>
+        <TargetLanguageSelect />
       </div>
 
       <div className="relative mb-4">
@@ -82,7 +90,7 @@ const LevelsPreviewPanel = () => {
                 <div>
                   <h3 className="font-medium text-white">{level.name}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Level {level.index}
+                    Tower {level.index}
                   </p>
                 </div>
               </div>
@@ -94,14 +102,14 @@ const LevelsPreviewPanel = () => {
               href="/dashboard/levels"
               className="text-sm font-medium text-primary hover:underline"
             >
-              View all levels
+              View all towers
             </Link>
           </div>
         </div>
       ) : (
         <div className="flex min-h-[260px] items-center justify-center rounded-[20px] border border-dashed border-border bg-card/40 text-center">
           <div className="space-y-2">
-            <h3 className="text-xl font-semibold text-white">No levels found</h3>
+            <h3 className="text-xl font-semibold text-white">No towers found</h3>
             <p className="text-card-foreground">Try another search.</p>
           </div>
         </div>

@@ -3,9 +3,10 @@ import { baseApi } from "./baseApi";
 const levelsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getLevels: builder.query({
-      query: () => ({
+      query: (targetLanguageId?: string) => ({
         url: "/levels",
         method: "GET",
+        params: targetLanguageId ? { targetLanguageId } : undefined,
       }),
       providesTags: ["levels"],
     }),

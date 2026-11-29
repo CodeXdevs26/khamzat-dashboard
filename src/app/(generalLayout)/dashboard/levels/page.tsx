@@ -4,7 +4,7 @@ import LevelsContainer from "./_components/LevelsContainer";
 import PageTitle from "@/components/others/PageTitle";
 
 export const metadata: Metadata = {
-  title: "Levels",
+  title: "Towers",
 };
 
 const LevelsPage = () => {
@@ -12,8 +12,8 @@ const LevelsPage = () => {
     <main>
       <AContainer>
         <PageTitle
-          title="Levels Overview"
-          subTitle="Create and manage learning levels, set their order, and upload a cover image for each level."
+          title="Towers Overview"
+          subTitle="Create and manage learning towers, set their order, and upload a cover image for each tower."
         />
         <LevelsContainer />
       </AContainer>

@@ -3,6 +3,9 @@
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ChevronDown } from "lucide-react";
+import TranslationFields from "@/components/TranslationFields";
+import { AIconUpload } from "@/components/form/AIconUpload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,6 +37,10 @@ export interface QuestionFormValues {
   missingWord?: string;
   audio?: File;
   audioUrl?: string | null;
+  speakerName?: string;
+  speakerAvatar?: File;
+  speakerAvatarUrl?: string | null;
+  lineTranslation?: string;
 }
 
 interface QuestionFormModalProps {
@@ -41,6 +48,7 @@ interface QuestionFormModalProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: QuestionFormValues) => void | Promise<void>;
   defaultValues?: QuestionFormValues;
+  questionId?: string;
   title: string;
   description: string;
   submitLabel: string;
@@ -74,6 +82,9 @@ const emptyValues: QuestionFormValues = {
   fullSentence: "",
   missingWord: "",
   audio: undefined,
+  speakerName: "",
+  speakerAvatar: undefined,
+  lineTranslation: "",
 };
 
 const QuestionFormModal = ({
@@ -81,6 +92,7 @@ const QuestionFormModal = ({
   onOpenChange,
   onSubmit,
   defaultValues,
+  questionId,
   title,
   description,
   submitLabel,
@@ -88,7 +100,8 @@ const QuestionFormModal = ({
 }: QuestionFormModalProps) => {
   const [values, setValues] = useState<QuestionFormValues>(emptyValues);
   const [selectedAudioUrl, setSelectedAudioUrl] = useState<string>();
-  const { data: chaptersData } = useGetChaptersQuery(values.levelId);
+  const [showTranslations, setShowTranslations] = useState(false);
+  const { data: chaptersData } = useGetChaptersQuery({ levelId: values.levelId });
   const chapters = useMemo<ChapterApiItem[]>(
     () => chaptersData?.data || [],
     [chaptersData],
@@ -104,7 +117,7 @@ const QuestionFormModal = ({
   );
 
   const { data: lessonsData } = useGetLessonsQuery(
-    values.chapterId ? values.chapterId : skipToken,
+    values.chapterId ? { chapterId: values.chapterId } : skipToken,
   );
   const chapterLessons = useMemo<LessonApiItem[]>(
     () => (values.chapterId ? lessonsData?.data || [] : []),
@@ -296,6 +309,15 @@ const QuestionFormModal = ({
       hint: values.hint?.trim() || undefined,
       fullSentence: values.fullSentence?.trim() || undefined,
       missingWord: values.missingWord?.trim() || undefined,
+      // empty strings are sent on purpose: they clear the value on update
+      speakerName:
+        selectedLessonType === "DIALOGUE"
+          ? (values.speakerName ?? "").trim()
+          : undefined,
+      lineTranslation:
+        selectedLessonType === "DIALOGUE"
+          ? (values.lineTranslation ?? "").trim()
+          : undefined,
     });
   };
 
@@ -303,7 +325,7 @@ const QuestionFormModal = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-[720px] rounded-[22px] border-border bg-card px-8 py-8 sm:px-10"
+        className="max-h-[92vh] max-w-[720px] overflow-y-auto rounded-[22px] border-border bg-card px-8 py-8 sm:px-10"
       >
         <DialogHeader className="items-center text-center">
           <DialogTitle className="text-[30px] font-bold text-white">
@@ -473,6 +495,42 @@ const QuestionFormModal = ({
                   className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
                 />
               </div>
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-white">
+                  Speaker name
+                </label>
+                <Input
+                  value={values.speakerName || ""}
+                  onChange={(event) =>
+                    handleFieldChange("speakerName", event.target.value)
+                  }
+                  className="h-12 rounded-2xl border-border bg-transparent px-5 text-white"
+                />
+              </div>
+              <AIconUpload
+                label="Speaker avatar"
+                currentUrl={values.speakerAvatarUrl || undefined}
+                resetKey={open}
+                onChange={(file) =>
+                  handleFieldChange("speakerAvatar", file ?? undefined)
+                }
+              />
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-white">
+                  Line translation (English)
+                </label>
+                <textarea
+                  rows={3}
+                  value={values.lineTranslation || ""}
+                  onChange={(event) =>
+                    handleFieldChange("lineTranslation", event.target.value)
+                  }
+                  className="min-h-20 w-full rounded-2xl border border-border bg-transparent px-5 py-3 text-white outline-none placeholder:text-muted-foreground"
+                />
+                <p className="text-muted-foreground text-xs">
+                  Meaning of the whole line. Never insert the missing word.
+                </p>
+              </div>
             </>
           ) : null}
 
@@ -497,6 +555,24 @@ const QuestionFormModal = ({
               />
             ) : null}
           </div>
+
+          {questionId && selectedLessonType && (
+            <div className="space-y-3 rounded-2xl border border-border p-4">
+              <button
+                type="button"
+                onClick={() => setShowTranslations((prev) => !prev)}
+                className="flex w-full items-center justify-between text-sm font-medium text-white"
+              >
+                Translations
+                <ChevronDown
+                  className={`size-4 transition-transform ${showTranslations ? "rotate-180" : ""}`}
+                />
+              </button>
+              {showTranslations && (
+                <TranslationFields entityType="QUESTION" entityId={questionId} />
+              )}
+            </div>
+          )}
 
           <Button
             type="button"

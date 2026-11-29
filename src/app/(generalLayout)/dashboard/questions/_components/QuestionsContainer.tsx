@@ -3,6 +3,9 @@
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useEffect, useMemo, useState } from "react";
 import AErrorMessage from "@/components/AErrorMessage";
+import TargetLanguageSelect from "@/components/TargetLanguageSelect";
+import { useAppSelector } from "@/redux/hooks/hooks";
+import { selectTargetLanguageId } from "@/redux/slice/contentScopeSlice";
 import ASpinner from "@/components/ui/ASpinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,21 +58,30 @@ const QuestionsContainer = () => {
     null,
   );
 
+  const targetLanguageId = useAppSelector(selectTargetLanguageId);
   const { data, isLoading, isError, error, refetch } = useGetQuestionsQuery(
-    undefined,
+    targetLanguageId ? { targetLanguageId } : skipToken,
   );
-  const { data: levelsData } = useGetLevelsQuery(undefined);
+  const { data: levelsData } = useGetLevelsQuery(targetLanguageId || skipToken);
   const levels = useMemo<LevelApiItem[]>(() => levelsData?.data || [], [levelsData]);
 
   useEffect(() => {
-    if (!selectedLevel && levels.length) {
-      setSelectedLevel(levels[0].id);
+    if (!levels.some((level) => level.id === selectedLevel)) {
+      setSelectedLevel(levels[0]?.id ?? "");
+      setSelectedChapter("");
+      setSelectedLesson("");
     }
   }, [levels, selectedLevel]);
 
   const { data: chaptersData, isFetching: isChaptersFetching } =
-    useGetChaptersQuery(selectedLevel);
-  const { data: allChaptersData } = useGetChaptersQuery(undefined);
+    useGetChaptersQuery(
+      targetLanguageId
+        ? { levelId: selectedLevel, targetLanguageId }
+        : skipToken,
+    );
+  const { data: allChaptersData } = useGetChaptersQuery(
+    targetLanguageId ? { targetLanguageId } : skipToken,
+  );
   const chapters = useMemo<ChapterApiItem[]>(
     () => chaptersData?.data || [],
     [chaptersData],
@@ -99,7 +111,9 @@ const QuestionsContainer = () => {
   }, [chapters, selectedChapter, selectedLevel]);
 
   const { data: lessonsData, isFetching: isLessonsFetching } = useGetLessonsQuery(
-    selectedChapter ? selectedChapter : skipToken,
+    selectedChapter
+      ? { chapterId: selectedChapter, targetLanguageId }
+      : skipToken,
   );
   const lessons = useMemo<LessonApiItem[]>(
     () => (selectedChapter ? lessonsData?.data || [] : []),
@@ -200,11 +214,16 @@ const QuestionsContainer = () => {
         hint: values.hint,
         fullSentence: values.fullSentence,
         missingWord: values.missingWord,
+        speakerName: values.speakerName,
+        lineTranslation: values.lineTranslation,
       }),
     );
 
     if (values.audio) {
       formData.append("audio", values.audio);
+    }
+    if (values.speakerAvatar) {
+      formData.append("speakerAvatar", values.speakerAvatar);
     }
 
     return formData;
@@ -253,6 +272,7 @@ const QuestionsContainer = () => {
           </div>
 
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap xl:flex-nowrap">
+            <TargetLanguageSelect />
             <Select
               value={selectedLevel}
               onValueChange={(value) => {
@@ -388,6 +408,7 @@ const QuestionsContainer = () => {
 
       <QuestionFormModal
         key={editingQuestion?.id ?? "edit-question"}
+        questionId={editingQuestion?.id}
         open={!!editingQuestion}
         onOpenChange={(open) => {
           if (!open) setEditingQuestion(null);
@@ -410,6 +431,9 @@ const QuestionsContainer = () => {
                 fullSentence: editingQuestion.fullSentence || "",
                 missingWord: editingQuestion.missingWord || "",
                 audioUrl: editingQuestion.audio,
+                speakerName: editingQuestion.speakerName || "",
+                speakerAvatarUrl: editingQuestion.speakerAvatar,
+                lineTranslation: editingQuestion.lineTranslation || "",
               }
             : undefined
         }

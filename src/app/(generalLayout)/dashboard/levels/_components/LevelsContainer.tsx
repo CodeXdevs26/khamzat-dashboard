@@ -5,6 +5,10 @@ import AErrorMessage from "@/components/AErrorMessage";
 import ASpinner from "@/components/ui/ASpinner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { skipToken } from "@reduxjs/toolkit/query";
+import TargetLanguageSelect from "@/components/TargetLanguageSelect";
+import { useAppSelector } from "@/redux/hooks/hooks";
+import { selectTargetLanguageId } from "@/redux/slice/contentScopeSlice";
 import { Search, Plus } from "lucide-react";
 import handleMutation from "@/utils/handleMutation";
 import LevelCard, { LevelItem } from "./LevelCard";
@@ -22,6 +26,7 @@ type LevelApiItem = {
   name: string;
   index: number;
   image?: string;
+  isFree?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -30,8 +35,10 @@ const LevelsContainer = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingLevel, setEditingLevel] = useState<LevelApiItem | null>(null);
-  const { data, isLoading, isError, error, refetch } =
-    useGetLevelsQuery(undefined);
+  const targetLanguageId = useAppSelector(selectTargetLanguageId);
+  const { data, isLoading, isError, error, refetch } = useGetLevelsQuery(
+    targetLanguageId || skipToken,
+  );
   const [createLevel, { isLoading: isCreating }] = useCreateLevelMutation();
   const [updateLevel, { isLoading: isUpdating }] = useUpdateLevelMutation();
   const [deleteLevelMutation] = useDeleteLevelMutation();
@@ -46,6 +53,7 @@ const LevelsContainer = () => {
   const buildLevelFormData = (
     values: LevelFormValues,
     imageFile?: File | null,
+    includeTarget = false,
   ) => {
     const formData = new FormData();
     formData.append(
@@ -53,6 +61,9 @@ const LevelsContainer = () => {
       JSON.stringify({
         name: values.name,
         index: values.index,
+        isFree: values.isFree,
+        // the target language is fixed after creation
+        ...(includeTarget ? { targetLanguageId } : {}),
       }),
     );
 
@@ -68,9 +79,9 @@ const LevelsContainer = () => {
     imageFile?: File | null,
   ) => {
     await handleMutation(
-      buildLevelFormData(values, imageFile),
+      buildLevelFormData(values, imageFile, true),
       createLevel,
-      "Creating level...",
+      "Creating tower...",
       () => {
       setIsCreateOpen(false);
       },
@@ -86,7 +97,7 @@ const LevelsContainer = () => {
     await handleMutation(
       { id: editingLevel.id, data: buildLevelFormData(values, imageFile) },
       updateLevel,
-      "Updating level...",
+      "Updating tower...",
       () => {
         setEditingLevel(null);
       },
@@ -98,7 +109,7 @@ const LevelsContainer = () => {
   };
 
   const handleDeleteLevel = async (level: LevelItem) => {
-    await handleMutation(level.id, deleteLevelMutation, "Deleting level...");
+    await handleMutation(level.id, deleteLevelMutation, "Deleting tower...");
   };
 
   return (
@@ -115,11 +126,13 @@ const LevelsContainer = () => {
         </div>
 
         <div className="flex flex-col gap-4 sm:flex-row">
+          <TargetLanguageSelect />
           <Button
             onClick={() => setIsCreateOpen(true)}
+            disabled={!targetLanguageId}
             className="h-11 rounded-xl px-5 text-sm"
           >
-            Add new level
+            Add new tower
             <Plus className="size-4" />
           </Button>
         </div>
@@ -148,9 +161,9 @@ const LevelsContainer = () => {
         <div className="flex min-h-[320px] items-center justify-center rounded-[28px] border border-dashed border-border bg-card/40 text-center">
           <div className="space-y-2">
             <h3 className="text-2xl font-semibold text-white">
-              No levels found
+              No towers found
             </h3>
-            <p className="text-card-foreground">Try another search.</p>
+            <p className="text-card-foreground">Try another search or add a tower for this language.</p>
           </div>
         </div>
       )}
@@ -159,10 +172,10 @@ const LevelsContainer = () => {
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
         onSubmit={handleCreateLevel}
-        defaultValues={{ name: "", index: 0 }}
+        defaultValues={{ name: "", index: 1, isFree: false }}
         imageUrl=""
-        title="Add New Level"
-        description="Add a new level with its name and order"
+        title="Add New Tower"
+        description="Add a new tower with its name and order"
         submitLabel={isCreating ? "Submitting..." : "Submit"}
       />
 
@@ -174,12 +187,16 @@ const LevelsContainer = () => {
         onSubmit={handleEditLevel}
         defaultValues={
           editingLevel
-            ? { name: editingLevel.name, index: editingLevel.index }
+            ? {
+                name: editingLevel.name,
+                index: editingLevel.index,
+                isFree: editingLevel.isFree ?? false,
+              }
             : undefined
         }
         imageUrl={editingLevel?.image ?? ""}
-        title="Edit Level"
-        description="Update the level name and order"
+        title="Edit Tower"
+        description="Update the tower name and order"
         submitLabel={isUpdating ? "Updating..." : "Update"}
       />
     </div>

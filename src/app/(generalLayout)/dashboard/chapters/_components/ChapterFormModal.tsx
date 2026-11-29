@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { ChevronDown } from "lucide-react";
+import TranslationFields from "@/components/TranslationFields";
 
 export interface ChapterFormValues {
   name: string;
@@ -35,6 +37,7 @@ interface ChapterFormModalProps {
   description: string;
   submitLabel: string;
   levelOptions: { label: string; value: string }[];
+  chapterId?: string;
 }
 
 const emptyValues: ChapterFormValues = {
@@ -53,8 +56,10 @@ const ChapterFormModal = ({
   description,
   submitLabel,
   levelOptions,
+  chapterId,
 }: ChapterFormModalProps) => {
   const [values, setValues] = useState<ChapterFormValues>(emptyValues);
+  const [showTranslations, setShowTranslations] = useState(false);
 
   // Reset only when the modal opens. The parent passes a new defaultValues
   // object on every render, so reacting to it would wipe what the user typed.
@@ -62,6 +67,7 @@ const ChapterFormModal = ({
   useEffect(() => {
     if (open && !wasOpen.current) {
       setValues(defaultValues ?? emptyValues);
+      setShowTranslations(false);
     }
     wasOpen.current = open;
   }, [defaultValues, open]);
@@ -100,7 +106,7 @@ const ChapterFormModal = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-[640px] rounded-[22px] border-border bg-card px-8 py-8 sm:px-10"
+        className="max-h-[92vh] max-w-[640px] overflow-y-auto rounded-[22px] border-border bg-card px-8 py-8 sm:px-10"
       >
         <DialogHeader className="items-center text-center">
           <DialogTitle className="text-[30px] font-bold text-white">
@@ -173,6 +179,24 @@ const ChapterFormModal = ({
               className="min-h-28 w-full rounded-2xl border border-border bg-transparent px-5 py-3 text-white outline-none placeholder:text-muted-foreground"
             />
           </div>
+
+          {chapterId && (
+            <div className="space-y-3 rounded-2xl border border-border p-4">
+              <button
+                type="button"
+                onClick={() => setShowTranslations((prev) => !prev)}
+                className="flex w-full items-center justify-between text-sm font-medium text-white"
+              >
+                Translations
+                <ChevronDown
+                  className={`size-4 transition-transform ${showTranslations ? "rotate-180" : ""}`}
+                />
+              </button>
+              {showTranslations && (
+                <TranslationFields entityType="CHAPTER" entityId={chapterId} />
+              )}
+            </div>
+          )}
 
           <Button
             type="button"

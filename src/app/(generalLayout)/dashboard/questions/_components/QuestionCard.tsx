@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import Image from "next/image";
 import { Edit3, MoreHorizontal, Trash2 } from "lucide-react";
 
 export interface QuestionItem {
@@ -20,6 +21,9 @@ export interface QuestionItem {
   fullSentence: string | null;
   missingWord: string | null;
   audio?: string | null;
+  speakerName?: string | null;
+  speakerAvatar?: string | null;
+  lineTranslation?: string | null;
   index: number;
   type: string;
   createdAt: string;
@@ -48,14 +52,53 @@ const QuestionCard = ({ question, onEdit, onDelete }: QuestionCardProps) => {
       ? question.sentenceInEnglish || "No sentence"
       : question.fullSentence || "No dialogue sentence";
 
+  const translationMissing =
+    question.type === "DIALOGUE"
+      ? !question.lineTranslation?.trim()
+      : question.type === "SENTENCE"
+        ? !question.hint?.trim() || !question.sentenceInEnglish?.trim()
+        : false;
+
   return (
     <div className="rounded-3xl border border-border bg-background p-5">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-primary">{question.type}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-primary">{question.type}</p>
+            {translationMissing && (
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-400">
+                Translation missing
+              </span>
+            )}
+          </div>
+          {question.type === "DIALOGUE" &&
+            (question.speakerAvatar || question.speakerName) && (
+              <div className="mt-2 flex items-center gap-2">
+                {question.speakerAvatar && (
+                  <Image
+                    src={question.speakerAvatar}
+                    alt={question.speakerName || "Speaker"}
+                    width={28}
+                    height={28}
+                    unoptimized
+                    className="size-7 rounded-full object-cover"
+                  />
+                )}
+                {question.speakerName && (
+                  <span className="text-sm text-white">
+                    {question.speakerName}
+                  </span>
+                )}
+              </div>
+            )}
           <h3 className="mt-1 text-lg font-semibold text-white">
             {previewText}
           </h3>
+          {question.type === "DIALOGUE" && question.lineTranslation && (
+            <p className="mt-1 text-xs text-[#585858]">
+              {question.lineTranslation}
+            </p>
+          )}
         </div>
 
         <DropdownMenu>

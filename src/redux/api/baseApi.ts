@@ -81,6 +81,13 @@ export const baseApi = createApi({
     "questions",
     "legal",
     "mascots",
+    "languages",
+    "courses",
+    "translations",
+    "uiStrings",
+    "words",
+    "subscriptions",
+    "appSettings",
   ],
   endpoints: () => ({}),
 });

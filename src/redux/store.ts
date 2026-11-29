@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import authReducer from "@/redux/slice/authSlice";
+import contentScopeReducer from "@/redux/slice/contentScopeSlice";
 import storage from "redux-persist/lib/storage";
 import {
   persistReducer,
@@ -18,12 +19,22 @@ const authPersistConfig = {
   storage,
 };
 
+const contentScopePersistConfig = {
+  key: "contentScope",
+  storage,
+};
+
 const persistedAuthReducer = persistReducer(authPersistConfig, authReducer);
+const persistedContentScopeReducer = persistReducer(
+  contentScopePersistConfig,
+  contentScopeReducer,
+);
 
 export const store = configureStore({
   reducer: {
     [baseApi.reducerPath]: baseApi.reducer,
     auth: persistedAuthReducer,
+    contentScope: persistedContentScopeReducer,
   },
   middleware: (getDefaultMiddleWares) =>
     getDefaultMiddleWares({

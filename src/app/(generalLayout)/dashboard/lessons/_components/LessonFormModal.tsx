@@ -68,7 +68,7 @@ const LessonFormModal = ({
   lessonTypeOptions,
 }: LessonFormModalProps) => {
   const [values, setValues] = useState<LessonFormValues>(emptyValues);
-  const { data: chaptersData } = useGetChaptersQuery(values.levelId);
+  const { data: chaptersData } = useGetChaptersQuery({ levelId: values.levelId });
   const filteredChapterOptions = useMemo<ChapterOption[]>(
     () =>
       (((chaptersData?.data as ChapterApiItem[] | undefined) || []).map(

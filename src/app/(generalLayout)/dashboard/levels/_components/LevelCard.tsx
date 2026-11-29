@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Edit3, MoreHorizontal, Trash2 } from "lucide-react";
 
@@ -16,6 +17,7 @@ export interface LevelItem {
   name: string;
   index?: number;
   image?: string;
+  isFree?: boolean;
 }
 
 interface LevelCardProps {
@@ -51,9 +53,9 @@ const LevelCard = ({ level, onEdit, onDelete }: LevelCardProps) => {
                 Edit
               </DropdownMenuItem>
               <AAlertDialog
-                title="Delete level?"
-                description={`This will permanently remove the level and the chapters, lessons and questions under it`}
-                cancelText="Keep level"
+                title="Delete tower?"
+                description={`This will permanently remove the tower and the chapters, lessons and questions under it`}
+                cancelText="Keep tower"
                 actionText="Delete"
                 onAction={() => onDelete(level)}
               >
@@ -86,6 +88,9 @@ const LevelCard = ({ level, onEdit, onDelete }: LevelCardProps) => {
         <h3 className="text-[24px] leading-none font-semibold text-white">
           {level.name}
         </h3>
+        {level.isFree && (
+          <Badge className="mt-2 bg-green-600/20 text-green-600">Free</Badge>
+        )}
         <p className="mt-2 text-sm text-muted-foreground">Index {level.index}</p>
       </div>
     </div>

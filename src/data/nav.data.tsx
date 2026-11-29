@@ -6,6 +6,12 @@ import {
   UserRoundCog,
   CircleHelp,
   Images,
+  SlidersHorizontal,
+  GraduationCap,
+  Languages,
+  Type,
+  BookA,
+  CreditCard,
 } from "lucide-react";
 
 type TNavMain = {
@@ -21,7 +27,22 @@ export const navItems: TNavMain = [
     icon: <UserRoundCog />,
   },
   {
-    title: "Levels",
+    title: "Courses",
+    url: "/dashboard/courses",
+    icon: <GraduationCap />,
+  },
+  {
+    title: "Languages",
+    url: "/dashboard/languages",
+    icon: <Languages />,
+  },
+  {
+    title: "Interface Texts",
+    url: "/dashboard/interface-texts",
+    icon: <Type />,
+  },
+  {
+    title: "Towers",
     url: "/dashboard/levels",
     icon: <Layers3 />,
   },
@@ -41,9 +62,24 @@ export const navItems: TNavMain = [
     icon: <CircleHelp />,
   },
   {
+    title: "Vocabulary",
+    url: "/dashboard/vocabulary",
+    icon: <BookA />,
+  },
+  {
+    title: "Subscribers",
+    url: "/dashboard/subscribers",
+    icon: <CreditCard />,
+  },
+  {
     title: "Mascots",
     url: "/dashboard/mascots",
     icon: <Images />,
+  },
+  {
+    title: "App Settings",
+    url: "/dashboard/app-settings",
+    icon: <SlidersHorizontal />,
   },
   {
     title: "Settings",

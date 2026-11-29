@@ -3,10 +3,17 @@ import { baseApi } from "./baseApi";
 const chaptersApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getChapters: builder.query({
-      query: (levelId?: string) => ({
+      query: (args?: { levelId?: string; targetLanguageId?: string }) => ({
         url: "/chapters",
         method: "GET",
-        params: levelId && levelId !== "all" ? { levelId } : undefined,
+        params: {
+          ...(args?.levelId && args.levelId !== "all"
+            ? { levelId: args.levelId }
+            : {}),
+          ...(args?.targetLanguageId
+            ? { targetLanguageId: args.targetLanguageId }
+            : {}),
+        },
       }),
       providesTags: ["chapters"],
     }),

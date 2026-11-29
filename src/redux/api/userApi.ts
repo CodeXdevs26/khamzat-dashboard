@@ -20,6 +20,21 @@ const userApi = baseApi.injectEndpoints({
       }),
       providesTags: ["user"],
     }),
+    getUser: builder.query({
+      query: (id: string) => ({
+        url: `/auths/${id}`,
+        method: "GET",
+      }),
+      providesTags: ["user"],
+    }),
+    updateTester: builder.mutation({
+      query: ({ userId, isTester }: { userId: string; isTester: boolean }) => ({
+        url: `/auths/${userId}/tester`,
+        method: "PATCH",
+        body: { isTester },
+      }),
+      invalidatesTags: ["user"],
+    }),
     changeAccountStatus: builder.mutation({
       query: ({ userId, status }: ChangeAccountStatusPayload) => ({
         url: `/auths/change-account-status/${userId}`,
@@ -31,4 +46,9 @@ const userApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetUsersQuery, useChangeAccountStatusMutation } = userApi;
+export const {
+  useGetUsersQuery,
+  useGetUserQuery,
+  useUpdateTesterMutation,
+  useChangeAccountStatusMutation,
+} = userApi;

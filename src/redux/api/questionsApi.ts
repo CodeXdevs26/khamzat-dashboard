@@ -1,8 +1,9 @@
 import { baseApi } from "./baseApi";
 
 type GetQuestionsParams = {
-  page: number;
-  limit: number;
+  page?: number;
+  limit?: number;
+  targetLanguageId?: string;
 };
 
 const questionsApi = baseApi.injectEndpoints({

@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AErrorMessage from "@/components/AErrorMessage";
+import { skipToken } from "@reduxjs/toolkit/query";
+import TargetLanguageSelect from "@/components/TargetLanguageSelect";
+import { useAppSelector } from "@/redux/hooks/hooks";
+import { selectTargetLanguageId } from "@/redux/slice/contentScopeSlice";
 import handleMutation from "@/utils/handleMutation";
 import { Button } from "@/components/ui/button";
 import ASpinner from "@/components/ui/ASpinner";
@@ -56,6 +60,7 @@ type LevelApiItem = {
 };
 
 const ChaptersContainer = () => {
+  const targetLanguageId = useAppSelector(selectTargetLanguageId);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -68,8 +73,10 @@ const ChaptersContainer = () => {
     isError,
     error,
     refetch,
-  } = useGetChaptersQuery(selectedLevel);
-  const { data: levelsData } = useGetLevelsQuery(undefined);
+  } = useGetChaptersQuery(
+    targetLanguageId ? { levelId: selectedLevel, targetLanguageId } : skipToken,
+  );
+  const { data: levelsData } = useGetLevelsQuery(targetLanguageId || skipToken);
   const [createChapter, { isLoading: isCreating }] = useCreateChapterMutation();
   const [updateChapter, { isLoading: isUpdating }] = useUpdateChapterMutation();
   const [deleteChapter] = useDeleteChapterMutation();
@@ -84,8 +91,8 @@ const ChaptersContainer = () => {
   );
 
   useEffect(() => {
-    if (!selectedLevel && levelOptions.length) {
-      setSelectedLevel(levelOptions[0].value);
+    if (!levelOptions.some((level) => level.value === selectedLevel)) {
+      setSelectedLevel(levelOptions[0]?.value ?? "");
     }
   }, [levelOptions, selectedLevel]);
 
@@ -141,6 +148,7 @@ const ChaptersContainer = () => {
           </div>
 
           <div className="flex flex-col gap-4 sm:flex-row">
+            <TargetLanguageSelect />
             <Select value={selectedLevel} onValueChange={setSelectedLevel}>
               <SelectTrigger className="h-12! min-w-35 rounded-xl border-border bg-transparent px-4 text-white">
                 <SelectValue placeholder="Level" />
@@ -226,6 +234,7 @@ const ChaptersContainer = () => {
         description="Update the chapter details within a specific level"
         submitLabel={isUpdating ? "Updating..." : "Update"}
         levelOptions={levelOptions}
+        chapterId={editingChapter?.id}
       />
     </>
   );

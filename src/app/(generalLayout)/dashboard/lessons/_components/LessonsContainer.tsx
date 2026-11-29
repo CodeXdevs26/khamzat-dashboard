@@ -3,6 +3,9 @@
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useEffect, useMemo, useState } from "react";
 import AErrorMessage from "@/components/AErrorMessage";
+import TargetLanguageSelect from "@/components/TargetLanguageSelect";
+import { useAppSelector } from "@/redux/hooks/hooks";
+import { selectTargetLanguageId } from "@/redux/slice/contentScopeSlice";
 import handleMutation from "@/utils/handleMutation";
 import { Button } from "@/components/ui/button";
 import ASpinner from "@/components/ui/ASpinner";
@@ -53,6 +56,7 @@ type ChapterApiItem = {
 };
 
 const LessonsContainer = () => {
+  const targetLanguageId = useAppSelector(selectTargetLanguageId);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
@@ -61,17 +65,24 @@ const LessonsContainer = () => {
     null,
   );
 
-  const { data: levelsData } = useGetLevelsQuery(undefined);
+  const { data: levelsData } = useGetLevelsQuery(targetLanguageId || skipToken);
   const levels = useMemo<LevelApiItem[]>(() => levelsData?.data || [], [levelsData]);
 
   useEffect(() => {
-    if (!selectedLevel && levels.length) {
-      setSelectedLevel(levels[0].id);
+    if (!levels.some((level) => level.id === selectedLevel)) {
+      setSelectedLevel(levels[0]?.id ?? "");
+      setSelectedChapter("");
     }
   }, [levels, selectedLevel]);
   const { data: chaptersData, isFetching: isChaptersFetching } =
-    useGetChaptersQuery(selectedLevel);
-  const { data: allChaptersData } = useGetChaptersQuery(undefined);
+    useGetChaptersQuery(
+      targetLanguageId
+        ? { levelId: selectedLevel, targetLanguageId }
+        : skipToken,
+    );
+  const { data: allChaptersData } = useGetChaptersQuery(
+    targetLanguageId ? { targetLanguageId } : skipToken,
+  );
   const chapters = useMemo<ChapterApiItem[]>(
     () => chaptersData?.data || [],
     [chaptersData],
@@ -99,7 +110,9 @@ const LessonsContainer = () => {
   }, [chapters, selectedChapter, selectedLevel]);
 
   const { data, isLoading, isError, error, refetch } = useGetLessonsQuery(
-    selectedChapter ? selectedChapter : skipToken,
+    selectedChapter
+      ? { chapterId: selectedChapter, targetLanguageId }
+      : skipToken,
   );
 
   const [createLesson, { isLoading: isCreating }] = useCreateLessonMutation();
@@ -222,6 +235,7 @@ const LessonsContainer = () => {
           </div>
 
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap xl:flex-nowrap">
+            <TargetLanguageSelect />
             <Select
               value={selectedLevel}
               onValueChange={(value) => {

@@ -15,6 +15,7 @@ type UserCardProps = {
     email: string;
     role: string;
     status?: string;
+    isTester?: boolean;
     createdAt: string;
     profile?: {
       name?: string;
@@ -87,6 +88,7 @@ export function UserCard({ user }: UserCardProps) {
             role: user.role,
             avatar: imageSrc,
             joinedAt,
+            isTester: !!user.isTester,
           }}
         >
           <Button className="w-9">

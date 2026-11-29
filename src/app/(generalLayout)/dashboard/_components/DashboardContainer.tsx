@@ -37,6 +37,10 @@ const DashboardContainer = () => {
                   totalUsers: stats.totalUsers || 0,
                   totalLevels: stats.totalLevels || 0,
                   totalLessons: stats.totalLessons || 0,
+                  totalCourses: stats.totalCourses || 0,
+                  publishedCourses: stats.publishedCourses || 0,
+                  activeSubscribers: stats.activeSubscribers || 0,
+                  trials: stats.trials || 0,
                 }}
               />
               <UserOverview data={userOverview} year={year} onYearChange={setYear} />

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import AForm from "@/components/form/AForm";
 import { AInput } from "@/components/form/AInput";
+import { ACheckbox } from "@/components/form/ACheckbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -96,24 +97,29 @@ const LevelFormModal = ({
           >
             <AInput
               name="name"
-              label="Level name"
-              placeholder="Level name"
+              label="Tower name"
+              placeholder="Tower name"
               required
               className="h-12 rounded-2xl"
             />
 
             <AInput
               name="index"
-              label="Level index"
-              placeholder="Level index"
+              label="Tower index"
+              placeholder="Tower index"
               type="number"
               required
               className="h-12 rounded-2xl"
             />
 
+            <ACheckbox
+              name="isFree"
+              label="Free tower: always accessible without a subscription"
+            />
+
             <div className="space-y-2">
               <label className="text-foreground text-sm font-medium">
-                Level image
+                Tower image
               </label>
               <Input
                 type="file"
@@ -125,7 +131,7 @@ const LevelFormModal = ({
                 <div className="overflow-hidden rounded-2xl border border-border bg-background p-3">
                   <Image
                     src={previewUrl}
-                    alt="Level preview"
+                    alt="Tower preview"
                     width={512}
                     height={128}
                     unoptimized

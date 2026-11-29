@@ -2,6 +2,7 @@
 
 import { ReactNode, useState } from "react";
 import Image from "next/image";
+import { TesterToggle } from "./TesterToggle";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ type UserDetailsModalProps = {
     role: string;
     avatar: string;
     joinedAt: string;
+    isTester: boolean;
   };
 };
 
@@ -81,6 +83,9 @@ export function UserDetailsModal({ children, user }: UserDetailsModalProps) {
                   <p className="text-base font-semibold text-foreground">
                     {user.joinedAt}
                   </p>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <TesterToggle userId={user.id} isTester={user.isTester} />
                 </div>
               </div>
             </div>
